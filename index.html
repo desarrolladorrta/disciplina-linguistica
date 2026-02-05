@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lingüística Interactiva - Unidad 1</title>
+    
+    <!-- 1. Tailwind CSS para estilos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. React y ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 3. Babel para traducir JSX en el navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Estilos base y animaciones -->
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* Animaciones simples */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes zoomIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        .animate-in { animation-duration: 0.5s; animation-fill-mode: both; }
+        .fade-in { animation-name: fadeIn; }
+        .slide-in-from-bottom-4 { animation-name: slideUp; }
+        .zoom-in { animation-name: zoomIn; }
+        
+        /* Scrollbar personalizado */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { bg: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICONOS SVG (Inline para evitar errores de importación) ---
+        const IconBase = ({ size = 24, className = "", children }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        const BookOpen = (p) => <IconBase {...p}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></IconBase>;
+        const Ear = (p) => <IconBase {...p}><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0"/></IconBase>;
+        const MessageCircle = (p) => <IconBase {...p}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></IconBase>;
+        const Layers = (p) => <IconBase {...p}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></IconBase>;
+        const ArrowRight = (p) => <IconBase {...p}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></IconBase>;
+        const ArrowLeft = (p) => <IconBase {...p}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></IconBase>;
+        const CheckCircle = (p) => <IconBase {...p}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></IconBase>;
+        const MenuIcon = (p) => <IconBase {...p}><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></IconBase>;
+        const XIcon = (p) => <IconBase {...p}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></IconBase>;
+        const Search = (p) => <IconBase {...p}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></IconBase>;
+        const Brain = (p) => <IconBase {...p}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></IconBase>;
+        const MessageSquare = (p) => <IconBase {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></IconBase>;
+        const Library = (p) => <IconBase {...p}><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></IconBase>;
+
+        // --- COMPONENTES UI REUTILIZABLES ---
+
+        const Button = ({ children, onClick, variant = 'primary', className = '', disabled = false }) => {
+            const baseStyle = "px-6 py-3 rounded-xl font-bold transition-all transform duration-200 shadow-md flex items-center justify-center gap-2";
+            const variants = {
+                primary: "bg-blue-700 text-white hover:bg-blue-800 hover:scale-105",
+                secondary: "bg-teal-500 text-white hover:bg-teal-600 hover:scale-105",
+                outline: "border-2 border-blue-700 text-blue-700 hover:bg-blue-50",
+                ghost: "text-gray-600 hover:bg-gray-100 shadow-none",
+                disabled: "bg-gray-300 text-gray-500 cursor-not-allowed shadow-none"
+            };
+            
+            return (
+                <button 
+                onClick={disabled ? null : onClick} 
+                className={`${baseStyle} ${variants[disabled ? 'disabled' : variant]} ${className}`}
+                >
+                {children}
+                </button>
+            );
+        };
+
+        const Card = ({ children, className = '' }) => (
+            <div className={`bg-white rounded-2xl shadow-lg p-6 ${className}`}>
+                {children}
+            </div>
+        );
+
+        const ImagePlaceholder = ({ width, height, label }) => (
+            <div 
+                className="bg-gray-200 border-2 border-dashed border-gray-400 rounded-xl flex flex-col items-center justify-center text-gray-500 p-4 transition-colors hover:bg-gray-100"
+                style={{ minHeight: height, width: width || '100%' }}
+            >
+                <div className="mb-2 opacity-50"><Layers size={32} /></div>
+                <span className="font-bold text-sm uppercase tracking-wider text-center">{label}</span>
+                <span className="text-xs mt-1">Dimensiones sugeridas: {width || 'Auto'} x {height}</span>
+            </div>
+        );
+
+        const Modal = ({ isOpen, onClose, title, children }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+                <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in duration-300">
+                    <div className="sticky top-0 bg-white border-b p-4 flex justify-between items-center z-10">
+                    <h3 className="text-xl font-bold text-blue-900">{title}</h3>
+                    <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full"><XIcon size={24} /></button>
+                    </div>
+                    <div className="p-6">
+                    {children}
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        // --- DATA & CONTENIDO ---
+
+        const glossaryData = [
+            { term: "Acto de Habla", def: "Unidad fundamental de la comunicación. Incluye el acto locutivo (lo que se dice), ilocutivo (lo que se pretende hacer) y perlocutivo (el efecto)." },
+            { term: "Alófono", def: "Cada una de las realizaciones o variantes fonéticas de un mismo fonema. Ej: [d] oclusiva y [ð] fricativa." },
+            { term: "Fonema", def: "Unidad sonora mínima con valor distintivo. Cambiar un fonema cambia el significado (ej: /k/asa vs. /p/asa)." },
+            { term: "Implicatura", def: "Información sugerida implícitamente, inferida del contexto y el Principio de Cooperación." },
+            { term: "Morfema", def: "Unidad mínima de la gramática con significado léxico o gramatical." },
+            { term: "Par Mínimo", def: "Par de palabras diferenciadas por un único fonema (ej: /'kana/ vs. /'gana/)." },
+        ];
+
+        const referencesData = [
+            "Bosque, I., & Demonte, V. (Eds.). (1999). Gramática descriptiva de la lengua española. Real Academia Española/Espasa-Calpe.",
+            "Crystal, D. (2008). A dictionary of linguistics and phonetics (6th ed.). Blackwell Publishing.",
+            "Escandell Vidal, M. V. (2013). Introducción a la pragmática (3rd ed.). Editorial Ariel.",
+            "Hualde, J. I. (2013). Los sonidos del español. Cambridge University Press.",
+            "Ladefoged, P., & Johnson, K. (2015). A course in phonetics (7th ed.). Cengage Learning.",
+            "Saussure, F. de. (1945). Curso de lingüística general (A. Alonso, Trans.). Editorial Losada. (Obra original publicada en 1916).",
+            "Yule, G. (2010). The study of language (4th ed.). Cambridge University Press."
+        ];
+
+        // --- VISTAS PRINCIPALES ---
+
+        const HomeView = ({ onNavigate }) => (
+            <div className="flex flex-col items-center justify-center min-h-full space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div className="text-center space-y-4 max-w-4xl pt-8">
+                <h1 className="text-4xl md:text-6xl font-extrabold text-blue-900 leading-tight">
+                    Las Disciplinas de la <span className="text-teal-500">Lingüística</span>
+                </h1>
+                <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+                    Un análisis estructural y funcional para fundamentar la toma de decisiones didácticas en la enseñanza de la lengua.
+                </p>
+                </div>
+
+                <div className="grid md:grid-cols-3 gap-6 w-full max-w-6xl px-4">
+                {[
+                    { id: 'fonico', title: 'El Plano Fónico', icon: <Ear size={40} />, desc: 'Fonética y Fonología: Forma y función del sonido.', color: 'bg-blue-50 border-blue-200' },
+                    { id: 'morfosintactico', title: 'El Plano Morfosintáctico', icon: <Layers size={40} />, desc: 'Morfología y Sintaxis: Estructura de palabra y oración.', color: 'bg-teal-50 border-teal-200' },
+                    { id: 'semantico', title: 'Significado y Uso', icon: <MessageCircle size={40} />, desc: 'Semántica, Lexicología y Pragmática.', color: 'bg-amber-50 border-amber-200' }
+                ].map((section, idx) => (
+                    <button 
+                    key={section.id}
+                    onClick={() => onNavigate(section.id)}
+                    className={`relative group p-8 rounded-3xl border-2 text-left transition-all duration-300 hover:shadow-xl hover:-translate-y-2 ${section.color}`}
+                    >
+                    <div className="mb-4 text-gray-700 group-hover:text-blue-600 transition-colors">
+                        {section.icon}
+                    </div>
+                    <h3 className="text-2xl font-bold text-gray-800 mb-2">{section.title}</h3>
+                    <p className="text-gray-600 leading-relaxed">{section.desc}</p>
+                    <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="bg-white p-2 rounded-full shadow-md">
+                        <ArrowRight size={20} className="text-blue-600" />
+                        </div>
+                    </div>
+                    </button>
+                ))}
+                </div>
+            </div>
+        );
+
+        // --- SECCIÓN 1: PLANO FÓNICO ---
+
+        const FonicoView = ({ onBack, onComplete }) => {
+            const [step, setStep] = useState(0);
+            const [activeHotspot, setActiveHotspot] = useState(null);
+            const [quizAnswer, setQuizAnswer] = useState(null);
+
+            const steps = [
+                // Step 1: Conceptualización
+                <div className="space-y-6">
+                <h2 className="text-3xl font-bold text-blue-900 flex items-center gap-3">
+                    <Ear className="text-teal-500" /> Fonética vs. Fonología
+                </h2>
+                <p className="text-lg text-gray-700">
+                    La primera gran distinción: el sonido como fenómeno físico (habla) frente al sonido como unidad mental (lengua).
+                </p>
+                
+                <div className="grid md:grid-cols-2 gap-8 mt-8">
+                    {/* Fonética */}
+                    <div className="relative group">
+                    <Card className="h-full border-l-8 border-blue-600 hover:shadow-2xl transition-all">
+                        <div className="absolute top-4 right-4 animate-pulse">
+                        <button 
+                            onClick={() => setActiveHotspot('fonetica')}
+                            className="w-10 h-10 rounded-full bg-amber-400 flex items-center justify-center text-white font-bold shadow-lg hover:scale-110 transition-transform"
+                        >
+                            +
+                        </button>
+                        </div>
+                        <h3 className="text-2xl font-bold text-blue-700 mb-4">Fonética</h3>
+                        <ul className="space-y-3 text-gray-600">
+                        <li className="flex gap-2"><CheckCircle size={20} className="text-teal-500 shrink-0" /> <strong>Objeto:</strong> El fono (sonido material).</li>
+                        <li className="flex gap-2"><CheckCircle size={20} className="text-teal-500 shrink-0" /> <strong>Unidad:</strong> [sonido] entre corchetes.</li>
+                        <li className="flex gap-2"><CheckCircle size={20} className="text-teal-500 shrink-0" /> <strong>Método:</strong> Medición acústica/articulatoria.</li>
+                        </ul>
+                        <div className="mt-6">
+                        <ImagePlaceholder height="150px" width="100%" label="Imagen: Espectrograma de vocal [a]" />
+                        </div>
+                    </Card>
+                    </div>
+
+                    {/* Fonología */}
+                    <div className="relative group">
+                    <Card className="h-full border-l-8 border-teal-500 hover:shadow-2xl transition-all">
+                        <div className="absolute top-4 right-4 animate-pulse">
+                        <button 
+                            onClick={() => setActiveHotspot('fonologia')}
+                            className="w-10 h-10 rounded-full bg-amber-400 flex items-center justify-center text-white font-bold shadow-lg hover:scale-110 transition-transform"
+                        >
+                            +
+                        </button>
+                        </div>
+                        <h3 className="text-2xl font-bold text-teal-600 mb-4">Fonología</h3>
+                        <ul className="space-y-3 text-gray-600">
+                        <li className="flex gap-2"><CheckCircle size={20} className="text-blue-500 shrink-0" /> <strong>Objeto:</strong> El fonema (imagen mental).</li>
+                        <li className="flex gap-2"><CheckCircle size={20} className="text-blue-500 shrink-0" /> <strong>Unidad:</strong> /fonema/ entre barras.</li>
+                        <li className="flex gap-2"><CheckCircle size={20} className="text-blue-500 shrink-0" /> <strong>Método:</strong> Pares mínimos, rasgos distintivos.</li>
+                        </ul>
+                        <div className="mt-6">
+                        <ImagePlaceholder height="150px" width="100%" label="Imagen: Esquema mental /b/ vs /p/" />
+                        </div>
+                    </Card>
+                    </div>
+                </div>
+
+                <Modal isOpen={!!activeHotspot} onClose={() => setActiveHotspot(null)} title={activeHotspot === 'fonetica' ? "Ejemplo Fonético" : "Ejemplo Fonológico"}>
+                    {activeHotspot === 'fonetica' ? (
+                    <p className="text-lg">El análisis de la frecuencia fundamental y los formantes de la vocal [a] producida por un hablante específico. Es un dato del habla (parole).</p>
+                    ) : (
+                    <p className="text-lg">El fonema /b/ en español se opone a /p/ por el rasgo [sonoridad], como se evidencia en el par mínimo /'beso/ vs. /'peso/. Es un dato de la lengua (langue).</p>
+                    )}
+                </Modal>
+                </div>,
+
+                // Step 2: Herramientas
+                <div className="space-y-6">
+                <h2 className="text-3xl font-bold text-blue-900">Herramientas de Análisis</h2>
+                <p className="text-gray-600">Analicemos el caso del fonema /s/ en el español peninsular.</p>
+                
+                <div className="grid md:grid-cols-3 gap-4 mt-4">
+                    {[
+                    { title: "1. Transcripción (Fonética)", content: "Transcripción de 'los dos': [loh ðoh]. Se observa la aspiración [h]. Análisis de variantes contextuales.", bg: "bg-gray-50" },
+                    { title: "2. Sistema (Fonología)", content: "A pesar de las realizaciones [s], [z], [h], todas son alófonos de /s/. Su función es marcar plural.", bg: "bg-blue-50" },
+                    { title: "3. Didáctica (Aplicación)", content: "El estudiante que dice [loh 'ojos] no falla en gramática, usa una variante dialectal válida.", bg: "bg-teal-50" }
+                    ].map((card, i) => (
+                    <Card key={i} className={`${card.bg} border-t-4 border-blue-400 hover:-translate-y-1 transition-transform`}>
+                        <h4 className="font-bold text-lg mb-2">{card.title}</h4>
+                        <p className="text-sm text-gray-700">{card.content}</p>
+                    </Card>
+                    ))}
+                </div>
+                <div className="mt-6">
+                    <ImagePlaceholder height="250px" width="100%" label="Infografía Interactiva: Proceso de aspiración de la /S/" />
+                </div>
+                </div>,
+
+                // Step 3: Quiz
+                <div className="space-y-6 max-w-3xl mx-auto text-center">
+                <h2 className="text-3xl font-bold text-blue-900">Verificación de Comprensión</h2>
+                <p className="text-xl">Pregunta de reflexión:</p>
+                
+                <Card className="bg-gray-50 text-left p-8 border-2 border-gray-200">
+                    <p className="font-serif text-lg mb-6 leading-relaxed">
+                    "Un análisis que busca determinar si la aspiración de la /s/ final de sílaba cambia el significado de una palabra en un dialecto específico es una investigación primordialmente..."
+                    </p>
+                    <div className="space-y-3">
+                    {[
+                        { id: 'a', text: 'Fonética (se centra en la producción)' },
+                        { id: 'b', text: 'Morfológica (la /s/ es plural)' },
+                        { id: 'c', text: 'Fonológica (investiga la función distintiva)' },
+                        { id: 'd', text: 'Sintáctica (afecta la frase)' }
+                    ].map((opt) => (
+                        <button
+                        key={opt.id}
+                        onClick={() => setQuizAnswer(opt.id)}
+                        className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
+                            quizAnswer === opt.id 
+                            ? (opt.id === 'c' ? 'bg-green-100 border-green-500 text-green-800' : 'bg-red-100 border-red-500 text-red-800')
+                            : 'bg-white border-gray-200 hover:border-blue-300'
+                        }`}
+                        >
+                        <div className="flex justify-between items-center">
+                            <span>{opt.text}</span>
+                            {quizAnswer === opt.id && (opt.id === 'c' ? <CheckCircle className="text-green-600"/> : <XIcon className="text-red-600"/>)}
+                        </div>
+                        </button>
+                    ))}
+                    </div>
+                    {quizAnswer === 'c' && (
+                    <div className="mt-4 p-4 bg-green-50 text-green-800 rounded-lg animate-in fade-in">
+                        <strong>¡Correcto!</strong> La clave es la función distintiva (cambio de significado), objeto de estudio de la fonología.
+                    </div>
+                    )}
+                </Card>
+                </div>
+            ];
+
+            return <SlideRenderer steps={steps} currentStep={step} setStep={setStep} onBack={onBack} title="El Plano Fónico" color="blue" />;
+        };
+
+        // --- SECCIÓN 2: MORFOSINTÁCTICO ---
+
+        const MorfosintaxisView = ({ onBack }) => {
+            const [step, setStep] = useState(0);
+            const [dragState, setDragState] = useState({ selected: null, assignments: {} });
+            
+            const tags = [
+                { id: 'prefijo', label: 'Prefijo' },
+                { id: 'lexema', label: 'Lexema' },
+                { id: 'sujeto', label: 'SN Sujeto' },
+                { id: 'predicado', label: 'Núcleo Predicado' },
+                { id: 'cn', label: 'SPrep (CN)' }
+            ];
+
+            const targets = [
+                { id: 't1', text: 're-', correct: 'prefijo' },
+                { id: 't2', text: 'lect', correct: 'lexema' },
+                { id: 't3', text: 'La relectura detallada del libro', correct: 'sujeto' },
+                { id: 't4', text: 'facilitó', correct: 'predicado' },
+                { id: 't5', text: 'del libro', correct: 'cn' }
+            ];
+
+            const handleDragClick = (tagId) => {
+                setDragState(prev => ({ ...prev, selected: tagId }));
+            };
+
+            const handleTargetClick = (targetId) => {
+                if (dragState.selected) {
+                // Check correctness simple logic
+                const tag = tags.find(t => t.id === dragState.selected);
+                const target = targets.find(t => t.id === targetId);
+                
+                if (target.correct === tag.id) {
+                    setDragState(prev => ({
+                    selected: null,
+                    assignments: { ...prev.assignments, [targetId]: tag.label }
+                    }));
+                } else {
+                    alert("Intenta de nuevo. Esa etiqueta no corresponde aquí.");
+                    setDragState(prev => ({ ...prev, selected: null }));
+                }
+                }
+            };
+
+            const steps = [
+                // Step 1: Conceptualización (Diagrama)
+                <div className="space-y-6">
+                <h2 className="text-3xl font-bold text-blue-900">Estructura: De la palabra a la oración</h2>
+                <p className="text-gray-600">Interactúa con los niveles estructurales para ver su definición.</p>
+                
+                <div className="flex flex-col md:flex-row items-center justify-between gap-4 mt-10 relative">
+                    {/* Connector Line */}
+                    <div className="hidden md:block absolute top-1/2 left-0 right-0 h-1 bg-gray-300 -z-10 transform -translate-y-1/2"></div>
+                    
+                    {[
+                    { title: "Morfema", desc: "Unidad mínima con significado. Ej: re-, -ir." },
+                    { title: "Palabra", desc: "Unidad formada por morfemas. Ej: reconstruir." },
+                    { title: "Sintagma", desc: "Grupo funcional. Ej: el análisis morfológico." },
+                    { title: "Oración", desc: "Estructura predicativa completa." }
+                    ].map((level, i) => (
+                    <div key={i} className="group relative w-full md:w-auto">
+                        <button className="w-full md:w-48 h-24 rounded-2xl bg-white border-2 border-teal-500 shadow-lg flex items-center justify-center font-bold text-xl text-teal-700 hover:bg-teal-500 hover:text-white transition-colors z-10 relative">
+                            {level.title}
+                        </button>
+                        {/* Tooltip simulating modal */}
+                        <div className="hidden group-focus-within:block group-hover:block absolute top-28 left-0 right-0 bg-gray-800 text-white p-4 rounded-lg text-sm z-20 shadow-xl animate-in fade-in slide-in-from-top-2">
+                        {level.desc}
+                        <div className="absolute -top-2 left-1/2 w-4 h-4 bg-gray-800 transform -translate-x-1/2 rotate-45"></div>
+                        </div>
+                    </div>
+                    ))}
+                </div>
+                <div className="mt-12">
+                    <ImagePlaceholder height="200px" width="100%" label="Diagrama: Árbol Sintáctico (Generativo)" />
+                </div>
+                </div>,
+
+                // Step 2: Actividad Interactiva
+                <div className="space-y-6">
+                <h2 className="text-3xl font-bold text-blue-900">Actividad: Análisis Estructural</h2>
+                <p className="text-gray-700 mb-4">Selecciona una etiqueta (azul) y asígnala al segmento correspondiente de la oración (gris).</p>
+                
+                {/* Tags Palette */}
+                <div className="flex flex-wrap gap-3 mb-8 justify-center bg-blue-50 p-4 rounded-xl">
+                    {tags.map(tag => (
+                    <button 
+                        key={tag.id}
+                        onClick={() => handleDragClick(tag.id)}
+                        disabled={Object.values(dragState.assignments).includes(tag.label)}
+                        className={`px-4 py-2 rounded-full font-bold shadow-sm transition-all ${
+                        dragState.selected === tag.id 
+                            ? 'bg-amber-500 text-white ring-4 ring-amber-200 scale-110'
+                            : Object.values(dragState.assignments).includes(tag.label)
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                            : 'bg-blue-600 text-white hover:bg-blue-700'
+                        }`}
+                    >
+                        {tag.label}
+                    </button>
+                    ))}
+                </div>
+
+                {/* Sentence Area */}
+                <div className="bg-white p-8 rounded-2xl shadow-inner border-2 border-gray-200 flex flex-wrap gap-4 items-center justify-center min-h-[200px]">
+                    {targets.map(target => (
+                    <div key={target.id} className="flex flex-col items-center gap-2">
+                        <button
+                        onClick={() => handleTargetClick(target.id)}
+                        className={`p-3 rounded-lg border-2 border-dashed transition-all ${
+                            dragState.assignments[target.id] 
+                            ? 'bg-green-100 border-green-500 text-green-800'
+                            : dragState.selected ? 'bg-white border-amber-400 cursor-pointer hover:bg-amber-50' : 'bg-gray-50 border-gray-300'
+                        }`}
+                        >
+                        <span className="text-lg font-medium">{target.text}</span>
+                        </button>
+                        {dragState.assignments[target.id] && (
+                        <span className="text-xs font-bold text-green-600 uppercase bg-green-50 px-2 py-1 rounded">{dragState.assignments[target.id]}</span>
+                        )}
+                    </div>
+                    ))}
+                </div>
+                <p className="text-center text-sm text-gray-500 mt-4">
+                    {Object.keys(dragState.assignments).length === targets.length ? "¡Excelente trabajo! Has completado el análisis." : "Completa todos los campos."}
+                </p>
+                </div>
+            ];
+
+            return <SlideRenderer steps={steps} currentStep={step} setStep={setStep} onBack={onBack} title="El Plano Morfosintáctico" color="teal" />;
+        };
+
+        // --- SECCIÓN 3: SIGNIFICADO Y USO ---
+
+        const SemanticoView = ({ onBack }) => {
+            const [step, setStep] = useState(0);
+            const [showAnalysis, setShowAnalysis] = useState({ semantic: false, pragmatic: false });
+
+            const steps = [
+                // Step 1: Triada Conceptual
+                <div className="space-y-6">
+                <h2 className="text-3xl font-bold text-blue-900">Del Léxico al Contexto</h2>
+                <div className="grid md:grid-cols-3 gap-6 mt-8">
+                    <Card className="hover:scale-105 transition-transform cursor-pointer bg-gradient-to-br from-white to-blue-50">
+                    <div className="h-12 w-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-4"><BookOpen /></div>
+                    <h3 className="text-xl font-bold mb-2">Lexicología</h3>
+                    <p className="text-sm text-gray-600">Relaciones de significado: Sinonimia, Antonimia, Hiponimia.</p>
+                    <div className="mt-4 p-2 bg-white rounded border border-gray-200 text-xs">
+                        Ej: Frío ↔ Gélido ↔ Helado
+                    </div>
+                    </Card>
+                    <Card className="hover:scale-105 transition-transform cursor-pointer bg-gradient-to-br from-white to-teal-50">
+                    <div className="h-12 w-12 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center mb-4"><Brain /></div>
+                    <h3 className="text-xl font-bold mb-2">Semántica</h3>
+                    <p className="text-sm text-gray-600">Significado composicional y condiciones de verdad (literal).</p>
+                    <div className="mt-4 p-2 bg-white rounded border border-gray-200 text-xs">
+                        "Juan (Agente) abrió la puerta (Paciente)"
+                    </div>
+                    </Card>
+                    <Card className="hover:scale-105 transition-transform cursor-pointer bg-gradient-to-br from-white to-amber-50">
+                    <div className="h-12 w-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mb-4"><MessageSquare /></div>
+                    <h3 className="text-xl font-bold mb-2">Pragmática</h3>
+                    <p className="text-sm text-gray-600">Significado en uso, intención e interpretación contextual.</p>
+                    <div className="mt-4 p-2 bg-white rounded border border-gray-200 text-xs italic">
+                        A: "¿Tienes hora?" B: "Son las 3." (No responde sí/no)
+                    </div>
+                    </Card>
+                </div>
+                </div>,
+
+                // Step 2: Caso Práctico (Ironía)
+                <div className="space-y-8">
+                <div className="bg-blue-900 text-white p-6 rounded-2xl shadow-xl">
+                    <span className="uppercase text-xs font-bold tracking-widest opacity-70">Escenario</span>
+                    <p className="text-2xl font-serif italic mt-2">
+                    Un profesor dice a un estudiante que llega 20 minutos tarde:
+                    <br/><span className="text-amber-400">"¡Qué puntual eres!"</span>
+                    </p>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                    {/* Semántico */}
+                    <div className="relative">
+                    <button 
+                        onClick={() => setShowAnalysis(p => ({...p, semantic: !p.semantic}))}
+                        className="w-full text-left bg-white border-2 border-blue-200 p-6 rounded-xl hover:bg-blue-50 transition-colors flex justify-between items-center"
+                    >
+                        <span className="font-bold text-blue-900">Análisis Semántico (Literal)</span>
+                        <span className="text-2xl text-blue-400">{showAnalysis.semantic ? '-' : '+'}</span>
+                    </button>
+                    {showAnalysis.semantic && (
+                        <div className="mt-2 p-4 bg-blue-50 rounded-xl text-blue-900 animate-in slide-in-from-top-2 border-l-4 border-blue-500">
+                        La proposición es literalmente una afirmación que atribuye la cualidad de "puntualidad". Semánticamente, es una <strong>FALSEDAD</strong> objetiva.
+                        </div>
+                    )}
+                    </div>
+
+                    {/* Pragmático */}
+                    <div className="relative">
+                    <button 
+                        onClick={() => setShowAnalysis(p => ({...p, pragmatic: !p.pragmatic}))}
+                        className="w-full text-left bg-white border-2 border-amber-200 p-6 rounded-xl hover:bg-amber-50 transition-colors flex justify-between items-center"
+                    >
+                        <span className="font-bold text-amber-800">Análisis Pragmático (En uso)</span>
+                        <span className="text-2xl text-amber-400">{showAnalysis.pragmatic ? '-' : '+'}</span>
+                    </button>
+                    {showAnalysis.pragmatic && (
+                        <div className="mt-2 p-4 bg-amber-50 rounded-xl text-amber-900 animate-in slide-in-from-top-2 border-l-4 border-amber-500">
+                        Se viola la máxima de calidad (Grice) para generar una <strong>IMPLICATURA</strong> (Ironía). El acto ilocutivo real no es felicitar, sino <em>reprender</em>.
+                        </div>
+                    )}
+                    </div>
+                </div>
+                </div>
+            ];
+
+            return <SlideRenderer steps={steps} currentStep={step} setStep={setStep} onBack={onBack} title="Significado y Uso" color="amber" />;
+        };
+
+        // --- HELPER DE DIAPOSITIVAS ---
+
+        const SlideRenderer = ({ steps, currentStep, setStep, onBack, title, color }) => {
+            const colors = {
+                blue: "bg-blue-600",
+                teal: "bg-teal-600",
+                amber: "bg-amber-500"
+            };
+
+            return (
+                <div className="flex flex-col h-full animate-in fade-in duration-300">
+                {/* Header específico de sección */}
+                <div className={`${colors[color]} text-white p-4 md:p-6 rounded-b-3xl shadow-lg mb-6 flex justify-between items-center`}>
+                    <div className="flex items-center gap-4">
+                    <button onClick={onBack} className="p-2 hover:bg-white/20 rounded-full transition-colors">
+                        <ArrowLeft size={24} />
+                    </button>
+                    <h1 className="text-xl md:text-2xl font-bold">{title}</h1>
+                    </div>
+                    <div className="flex gap-1">
+                    {steps.map((_, i) => (
+                        <div key={i} className={`h-2 w-8 rounded-full transition-colors ${i === currentStep ? 'bg-white' : 'bg-black/20'}`} />
+                    ))}
+                    </div>
+                </div>
+
+                {/* Contenido Scrollable */}
+                <div className="flex-1 overflow-y-auto px-4 pb-24 max-w-5xl mx-auto w-full">
+                    {steps[currentStep]}
+                </div>
+
+                {/* Navegación Inferior */}
+                <div className="fixed bottom-0 left-0 right-0 bg-white border-t p-4 flex justify-between items-center z-40 md:pl-64">
+                    <Button 
+                    variant="ghost" 
+                    onClick={() => setStep(Math.max(0, currentStep - 1))}
+                    disabled={currentStep === 0}
+                    >
+                    Anterior
+                    </Button>
+                    <span className="text-gray-400 font-mono text-sm">{currentStep + 1} / {steps.length}</span>
+                    <Button 
+                    variant={currentStep === steps.length - 1 ? 'primary' : 'secondary'}
+                    onClick={() => {
+                        if (currentStep < steps.length - 1) setStep(currentStep + 1);
+                        else onBack();
+                    }}
+                    >
+                    {currentStep === steps.length - 1 ? 'Finalizar Sección' : 'Siguiente'} <ArrowRight size={18} />
+                    </Button>
+                </div>
+                </div>
+            );
+        };
+
+        // --- COMPONENTE PRINCIPAL (APP) ---
+
+        const App = () => {
+            const [currentView, setCurrentView] = useState('home');
+            const [menuOpen, setMenuOpen] = useState(false);
+            const [glossaryOpen, setGlossaryOpen] = useState(false);
+            const [referencesOpen, setReferencesOpen] = useState(false);
+
+            // Sidebar Menu Content
+            const MenuContent = () => (
+                <div className="h-full flex flex-col p-6 bg-white shadow-2xl w-80">
+                <div className="mb-8 flex justify-between items-center">
+                    <span className="text-2xl font-bold text-blue-900">Contenido</span>
+                    <button onClick={() => setMenuOpen(false)} className="md:hidden"><XIcon /></button>
+                </div>
+                <nav className="space-y-2 flex-1">
+                    <button onClick={() => { setCurrentView('home'); setMenuOpen(false); }} className={`w-full text-left p-3 rounded-lg flex items-center gap-3 ${currentView === 'home' ? 'bg-blue-100 text-blue-800 font-bold' : 'hover:bg-gray-100'}`}>
+                    <Layers size={18} /> Inicio
+                    </button>
+                    <div className="h-px bg-gray-200 my-2" />
+                    <button onClick={() => { setCurrentView('fonico'); setMenuOpen(false); }} className="w-full text-left p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3 text-gray-700">
+                    <Ear size={18} /> Plano Fónico
+                    </button>
+                    <button onClick={() => { setCurrentView('morfosintactico'); setMenuOpen(false); }} className="w-full text-left p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3 text-gray-700">
+                    <Layers size={18} /> Plano Morfosintáctico
+                    </button>
+                    <button onClick={() => { setCurrentView('semantico'); setMenuOpen(false); }} className="w-full text-left p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3 text-gray-700">
+                    <MessageCircle size={18} /> Significado y Uso
+                    </button>
+                </nav>
+                <div className="mt-auto pt-6 border-t space-y-2">
+                    <button onClick={() => setGlossaryOpen(true)} className="w-full p-3 bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-amber-200">
+                    <Search size={18} /> Glosario
+                    </button>
+                    <button onClick={() => setReferencesOpen(true)} className="w-full p-3 bg-blue-100 text-blue-800 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-blue-200">
+                    <Library size={18} /> Referencias
+                    </button>
+                </div>
+                </div>
+            );
+
+            return (
+                <div className="h-screen w-full bg-gray-50 text-gray-800 font-sans overflow-hidden flex flex-col md:flex-row">
+                
+                {/* Sidebar Desktop */}
+                <div className="hidden md:block w-64 h-full border-r border-gray-200 bg-white z-20">
+                    <div className="p-6">
+                    <h1 className="font-extrabold text-2xl text-blue-900 mb-1">LINGÜÍSTICA</h1>
+                    <p className="text-xs text-gray-500 uppercase tracking-widest">Fundamentos</p>
+                    </div>
+                    <nav className="px-4 space-y-1">
+                        <button onClick={() => setCurrentView('home')} className={`w-full text-left px-4 py-3 rounded-xl transition-all flex items-center gap-3 ${currentView === 'home' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-100'}`}>
+                        <Layers size={20} /> Inicio
+                        </button>
+                        <div className="pt-4 pb-2 px-4 text-xs font-bold text-gray-400 uppercase">Unidades</div>
+                        <button onClick={() => setCurrentView('fonico')} className={`w-full text-left px-4 py-3 rounded-xl transition-all flex items-center gap-3 ${currentView === 'fonico' ? 'bg-white border-2 border-blue-600 text-blue-700 shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}>
+                        <span className="w-6 h-6 rounded bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">1</span> Fónico
+                        </button>
+                        <button onClick={() => setCurrentView('morfosintactico')} className={`w-full text-left px-4 py-3 rounded-xl transition-all flex items-center gap-3 ${currentView === 'morfosintactico' ? 'bg-white border-2 border-teal-500 text-teal-700 shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}>
+                        <span className="w-6 h-6 rounded bg-teal-100 text-teal-600 flex items-center justify-center text-xs font-bold">2</span> Morfosintaxis
+                        </button>
+                        <button onClick={() => setCurrentView('semantico')} className={`w-full text-left px-4 py-3 rounded-xl transition-all flex items-center gap-3 ${currentView === 'semantico' ? 'bg-white border-2 border-amber-500 text-amber-700 shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}>
+                        <span className="w-6 h-6 rounded bg-amber-100 text-amber-600 flex items-center justify-center text-xs font-bold">3</span> Semántica
+                        </button>
+                    </nav>
+                    
+                    <div className="absolute bottom-6 left-4 right-4 space-y-2">
+                        <button onClick={() => setGlossaryOpen(true)} className="w-full py-3 px-4 bg-gray-900 text-white rounded-xl hover:bg-gray-800 flex items-center justify-center gap-2 shadow-lg">
+                        <BookOpen size={18} /> Glosario
+                        </button>
+                        <button onClick={() => setReferencesOpen(true)} className="w-full py-3 px-4 bg-white border-2 border-blue-100 text-blue-800 rounded-xl hover:bg-blue-50 flex items-center justify-center gap-2 shadow-sm font-bold">
+                        <Library size={18} /> Referencias
+                        </button>
+                    </div>
+                </div>
+
+                {/* Mobile Header */}
+                <div className="md:hidden bg-white border-b p-4 flex justify-between items-center z-30 sticky top-0">
+                    <span className="font-bold text-lg text-blue-900">Fundamentos Lingüísticos</span>
+                    <button onClick={() => setMenuOpen(true)} className="p-2 text-gray-600"><MenuIcon /></button>
+                </div>
+
+                {/* Main Content Area */}
+                <main className="flex-1 relative overflow-hidden bg-slate-50">
+                    <div className="absolute inset-0 overflow-y-auto">
+                    {currentView === 'home' && <HomeView onNavigate={setCurrentView} />}
+                    {currentView === 'fonico' && <FonicoView onBack={() => setCurrentView('home')} />}
+                    {currentView === 'morfosintactico' && <MorfosintaxisView onBack={() => setCurrentView('home')} />}
+                    {currentView === 'semantico' && <SemanticoView onBack={() => setCurrentView('home')} />}
+                    </div>
+                </main>
+
+                {/* Mobile Menu Overlay */}
+                {menuOpen && (
+                    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm md:hidden">
+                    <MenuContent />
+                    </div>
+                )}
+
+                {/* Glossary Modal */}
+                <Modal isOpen={glossaryOpen} onClose={() => setGlossaryOpen(false)} title="Glosario Contextualizado">
+                    <div className="grid gap-4">
+                    <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+                        {['A-F', 'G-P', 'Q-Z'].map(range => (
+                        <span key={range} className="px-3 py-1 bg-gray-100 rounded-full text-xs font-bold text-gray-600">{range}</span>
+                        ))}
+                    </div>
+                    {glossaryData.map((item, idx) => (
+                        <div key={idx} className="border-b pb-3 last:border-0">
+                        <h4 className="font-bold text-blue-800 text-lg">{item.term}</h4>
+                        <p className="text-gray-600">{item.def}</p>
+                        </div>
+                    ))}
+                    </div>
+                </Modal>
+
+                {/* References Modal */}
+                <Modal isOpen={referencesOpen} onClose={() => setReferencesOpen(false)} title="Referencias Contextualizadas (APA 7ma)">
+                    <div className="space-y-4">
+                    {referencesData.map((ref, idx) => (
+                        <div key={idx} className="p-3 bg-gray-50 rounded border-l-4 border-blue-500 text-gray-700 text-sm pl-4 leading-relaxed">
+                        {ref}
+                        </div>
+                    ))}
+                    </div>
+                </Modal>
+
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
